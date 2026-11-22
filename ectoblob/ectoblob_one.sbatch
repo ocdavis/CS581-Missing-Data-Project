@@ -8,9 +8,10 @@
 # The second argument selects the config file, which is where the gene-tree
 # and starting-tree file names live. It defaults to
 # ectoblob/ectoblob_config.toml (iqtree_500.nwk + tree-qmc.brlen.nwk); pass
-# ectoblob/avian_config.toml for the avian dataset:
+# ectoblob/astral_config.toml to start from the ASTRAL trees instead:
 #
-#   sbatch ectoblob/ectoblob_one.sbatch data/avian ectoblob/avian_config.toml
+#   sbatch ectoblob/ectoblob_one.sbatch data/gene_trees/miss_0_len_100/00 \
+#       ectoblob/astral_config.toml
 #SBATCH --time=4:00:00
 #SBATCH --job-name=ectoblob-one
 #SBATCH --partition=secondary,cs,scavenger
