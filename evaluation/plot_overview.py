@@ -19,7 +19,6 @@ from __future__ import annotations
 
 import argparse
 import csv
-import fnmatch
 from collections import defaultdict
 from pathlib import Path
 
@@ -27,7 +26,7 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
-from plot_errors import GRID, INK, METHODS, MUTED
+from plot_errors import GRID, INK, METHODS, MUTED, method_label
 
 # (row title, x-axis label, [(condition folder, tick label), ...])
 ROWS = [
@@ -66,8 +65,7 @@ def main() -> None:
     for path in args.csv:
         with path.open(newline="") as handle:
             for row in csv.DictReader(handle):
-                label = next((lab for pat, lab, _ in METHODS
-                              if fnmatch.fnmatch(row["method"], pat)), None)
+                label = method_label(row["method"])
                 if label:
                     for col, _ in PANELS:
                         values[col][label][row["condition"]].append(
