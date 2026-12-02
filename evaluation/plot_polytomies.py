@@ -30,7 +30,7 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
-from plot_errors import GRID, INK, METHODS, MUTED, method_label
+from plot_errors import GRID, INK, METHODS, MUTED, excluded, method_label
 from plot_overview import ROWS
 
 TRUE = ("True tree of blobs", "#52514e")
@@ -130,6 +130,9 @@ def main() -> None:
     parser.add_argument("csv", nargs="+", type=Path,
                         help="CSV file(s) written by polytomy_stats.py")
     parser.add_argument("--output", type=Path, default=Path("polytomies.jpg"))
+    parser.add_argument("--exclude", nargs="+", default=[], metavar="PATTERN",
+                        help="leave out methods whose file name matches, "
+                             "e.g. --exclude \"*astral*\"")
     parser.add_argument("--separate", action="store_true",
                         help="also write one figure per experiment")
     args = parser.parse_args()
@@ -141,7 +144,7 @@ def main() -> None:
         with path.open(newline="") as handle:
             for row in csv.DictReader(handle):
                 label = method_label(row["method"])
-                if not label:
+                if not label or excluded(row["method"], args.exclude):
                     continue
                 cond, rep = row["condition"], row["replicate"]
                 for s in values:

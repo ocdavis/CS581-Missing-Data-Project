@@ -40,6 +40,10 @@ METHODS = [
 ]
 
 
+def excluded(name: str, patterns: list[str]) -> bool:
+    return any(fnmatch.fnmatch(name, pat) for pat in patterns)
+
+
 def method_label(name: str) -> str | None:
     """Label of the most specific METHODS pattern matching a file name."""
     hits = [(len(pat), lab) for pat, lab, _ in METHODS
@@ -93,6 +97,9 @@ def main() -> None:
                              "CSV, e.g. miss_0_len_500 miss_0_len_100)")
     parser.add_argument("--xlabel",
                         help="label under the x axis of each panel")
+    parser.add_argument("--exclude", nargs="+", default=[], metavar="PATTERN",
+                        help="leave out methods whose file name matches, "
+                             "e.g. --exclude \"*astral*\"")
     parser.add_argument("--title", default="",
                         help="title above the figure")
     args = parser.parse_args()
@@ -105,6 +112,8 @@ def main() -> None:
         with path.open(newline="") as handle:
             for row in csv.DictReader(handle):
                 if args.conditions and row["condition"] not in args.conditions:
+                    continue
+                if excluded(row["method"], args.exclude):
                     continue
                 for p in panels:
                     values[p][row["method"]][row["condition"]].append(
@@ -204,7 +213,9 @@ def main() -> None:
     axes[0].set_ylim(0, top * 1.05 if top else 1)
     fig.legend(*axes[0].get_legend_handles_labels(), ncols=len(methods),
                loc="upper right", frameon=False, handlelength=1.2,
-               columnspacing=1.2, fontsize=12 if len(methods) <= 3 else 10)
+               # more than three methods only fit with a tighter legend
+               **({} if len(methods) <= 3 else
+                  {"columnspacing": 1.2, "fontsize": 10}))
     if args.title:
         fig.suptitle(args.title, x=0.01, ha="left", fontsize=12, color=INK)
     fig.tight_layout(rect=(0, 0, 1, 0.94))
