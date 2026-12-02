@@ -165,27 +165,29 @@ python3 evaluation/plot_polytomies.py results/tob_qmc_polytomies.csv     results
 
 | File | Contents |
 |---|---|
-| `tob_qmc_errors.csv` | FN/FP of TOB-QMC, 16 conditions x 50 replicates |
-| `base_tree_errors.csv` | FN/FP of the TREE-QMC base trees, same conditions |
-| `ectoblob_errors.csv` | FN/FP of ECToBlob, the 13 conditions it ran on |
-| `tob_qmc_polytomies.csv`, `ectoblob_polytomies.csv` | polytomy counts and degrees of each method and the true trees |
-| `astral_base_tree_errors.csv`, `tob_qmc_errors_astral.csv` | FN/FP of the ASTRAL base trees and of TOB-QMC started from them |
-| `tob_qmc_polytomies_astral.csv`, `ectoblob_polytomies_astral.csv` | polytomies of TOB-QMC and ECToBlob started from the ASTRAL trees (the ECToBlob file also repeats its TREE-QMC rows) |
-| `overview.jpg`, `fn_fp_*.jpg`, `polytomies*.jpg` | figures made by the plotting scripts |
+| `tob_qmc_errors.csv` | FN/FP of TOB-QMC, 16 conditions x 50 replicates, from the TREE-QMC base trees (`tob-qmc.nwk`) and the ASTRAL ones (`tob-qmc.astral.nwk`) |
+| `ectoblob_errors.csv` | FN/FP of ECToBlob on the 13 conditions it ran on, started from the TREE-QMC trees (`iqtree_500.ectoblob.tre`) and the ASTRAL ones (`iqtree_500.astral.ectoblob.tre`) |
+| `base_tree_errors.csv` | FN/FP of the base trees themselves (`tree-qmc.nwk`, `astral.nwk`) |
+| `tob_qmc_polytomies.csv`, `ectoblob_polytomies.csv` | polytomy counts and degrees of the same trees and of the true trees |
+| `overview.jpg`, `fn_fp_*.jpg`, `polytomies*.jpg` | figures without the ASTRAL-based runs |
 | `with_astral/` | the same figures with the ASTRAL-based runs added |
 
-The base-tree rows of the nine conditions added last (25 and 50 sites, 95%
-and 99% of genes, 80% of taxa missing) were computed from
+The `method` column tells the variants apart. The plotting scripts draw the
+ASTRAL-based runs as their own series (`ASTRAL base tree`, `TOB-QMC (ASTRAL)`,
+`ECToBlob (ASTRAL)`); add `--exclude "*astral*"` to leave them out:
+
+```bash
+# results/with_astral/overview.jpg
+python3 evaluation/plot_overview.py results/base_tree_errors.csv     results/tob_qmc_errors.csv results/ectoblob_errors.csv     --output results/with_astral/overview.jpg
+
+# results/overview.jpg
+python3 evaluation/plot_overview.py results/base_tree_errors.csv     results/tob_qmc_errors.csv results/ectoblob_errors.csv     --exclude "*astral*" --output results/overview.jpg
+```
+
+The TREE-QMC base-tree rows of the nine conditions added last (25 and 50
+sites, 95% and 99% of genes, 80% of taxa missing) were computed from
 `tob-qmc.pvalues.nwk`, which is the base tree with p-value labels.
 
 Contracting can only remove branches, so for a tree of blobs built from a
 base tree the base tree's FN is the lowest FN the method can reach; running
-the script on the base trees (`tree-qmc.nwk`) gives that floor.
-
-The ASTRAL-based runs are drawn as their own series (`ASTRAL base tree`,
-`TOB-QMC (ASTRAL)`, `ECToBlob (ASTRAL)`) whenever their CSV files are given to
-a plotting script, e.g. for `results/with_astral/overview.jpg`:
-
-```bash
-python3 evaluation/plot_overview.py results/base_tree_errors.csv \n    results/astral_base_tree_errors.csv results/tob_qmc_errors.csv \n    results/tob_qmc_errors_astral.csv results/ectoblob_errors.csv \n    --output results/with_astral/overview.jpg
-```
+`compare_tob.py` on the base trees gives that floor.
