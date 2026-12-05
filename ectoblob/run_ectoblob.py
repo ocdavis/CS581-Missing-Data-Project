@@ -3,13 +3,16 @@
 
 For each file matching ``gene_tree_glob`` under ``input_dir`` this looks up
 the starting tree (a resolution of the true tree of blobs, e.g. a TREE-QMC
-species tree) matching ``start_tree_glob`` in the same directory and runs::
+species tree or an ASTRAL tree) matching ``start_tree_glob`` in the same
+directory and runs::
 
     Rscript ectoblob.R --genes <gene trees> --tree <start tree> \
         --out <output_dir>/<relative path>/<name>.ectoblob.tre [options]
 
-saving R's messages next to the tree as ``<name>.ectoblob.log``. Files whose
-output tree already exists are skipped.
+saving R's messages next to the tree as ``<name>.ectoblob.log``. The output
+suffix is ``out_suffix`` from the config, so ToBs made from different
+starting trees can share a directory. Files whose output tree already exists
+are skipped.
 
 Usage::
 
@@ -46,6 +49,9 @@ def main() -> None:
     output_dir = Path(args.output or cfg.get("output_dir") or input_dir).resolve()
     gene_tree_glob = cfg["gene_tree_glob"]
     start_tree_glob = cfg["start_tree_glob"]
+    # Suffix of the output tree, so that ToBs made from different starting
+    # trees can be written to the same directory.
+    out_suffix = cfg.get("out_suffix", ".ectoblob.tre")
     alpha = cfg.get("alpha", 0.05)
     beta = cfg.get("beta", 0.8)
     qtype = cfg.get("qtype", "bi")
@@ -61,15 +67,16 @@ def main() -> None:
     failed = 0
     for i, genes in enumerate(files, 1):
         rel = genes.resolve().relative_to(input_dir)
-        out = output_dir / rel.with_suffix(".ectoblob.tre")
+        out = output_dir / rel.with_suffix(out_suffix)
         log = out.with_suffix(".log")
         if out.exists():
             print(f"[{i}/{len(files)}] {rel}: already done, skipping")
             continue
 
         # The starting tree must be a resolution of the true tree of blobs
-        # for this replicate (e.g. a TREE-QMC species tree); exactly one
-        # match of start_tree_glob is expected next to the gene trees.
+        # for this replicate (e.g. a TREE-QMC or ASTRAL species tree);
+        # exactly one match of start_tree_glob is expected next to the gene
+        # trees.
         starts = sorted(genes.parent.glob(start_tree_glob))
         if len(starts) != 1:
             failed += 1
