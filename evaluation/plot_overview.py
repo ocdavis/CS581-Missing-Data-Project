@@ -19,7 +19,6 @@ from __future__ import annotations
 
 import argparse
 import csv
-import fnmatch
 from collections import defaultdict
 from pathlib import Path
 
@@ -27,7 +26,7 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
-from plot_errors import GRID, INK, METHODS, MUTED
+from plot_errors import GRID, INK, METHODS, MUTED, excluded, method_label
 
 # (row title, x-axis label, [(condition folder, tick label), ...])
 ROWS = [
@@ -57,6 +56,9 @@ def main() -> None:
     parser.add_argument("csv", nargs="+", type=Path,
                         help="CSV file(s) written by compare_tob.py")
     parser.add_argument("--output", type=Path, default=Path("overview.jpg"))
+    parser.add_argument("--exclude", nargs="+", default=[], metavar="PATTERN",
+                        help="leave out methods whose file name matches, "
+                             "e.g. --exclude \"*astral*\"")
     parser.add_argument("--top", type=float, default=70,
                         help="top of the rate scale in percent (default: 70)")
     args = parser.parse_args()
@@ -66,9 +68,8 @@ def main() -> None:
     for path in args.csv:
         with path.open(newline="") as handle:
             for row in csv.DictReader(handle):
-                label = next((lab for pat, lab, _ in METHODS
-                              if fnmatch.fnmatch(row["method"], pat)), None)
-                if label:
+                label = method_label(row["method"])
+                if label and not excluded(row["method"], args.exclude):
                     for col, _ in PANELS:
                         values[col][label][row["condition"]].append(
                             float(row[col]) * 100)

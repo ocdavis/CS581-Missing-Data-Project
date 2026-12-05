@@ -32,9 +32,23 @@ import matplotlib.pyplot as plt
 # listed here keeps its file name and takes the next spare colour.
 METHODS = [
     ("tree-qmc*.nwk", "TREE-QMC base tree", "#a3a29b"),
+    ("astral*.nwk", "ASTRAL base tree", "#d9d8d2"),
     ("tob-qmc*.nwk", "TOB-QMC", "#2a78d6"),
+    ("tob-qmc.astral*.nwk", "TOB-QMC (ASTRAL)", "#a4c8f2"),
     ("*ectoblob*", "ECToBlob", "#eb6834"),
+    ("*astral*ectoblob*", "ECToBlob (ASTRAL)", "#f6bda1"),
 ]
+
+
+def excluded(name: str, patterns: list[str]) -> bool:
+    return any(fnmatch.fnmatch(name, pat) for pat in patterns)
+
+
+def method_label(name: str) -> str | None:
+    """Label of the most specific METHODS pattern matching a file name."""
+    hits = [(len(pat), lab) for pat, lab, _ in METHODS
+            if fnmatch.fnmatch(name, pat)]
+    return max(hits)[1] if hits else None
 SPARE_COLOURS = ["#1baf7a", "#eda100", "#e87ba4", "#008300", "#6250d6"]
 INK, MUTED, GRID = "#0b0b0b", "#52514e", "#e4e3df"
 
@@ -83,6 +97,9 @@ def main() -> None:
                              "CSV, e.g. miss_0_len_500 miss_0_len_100)")
     parser.add_argument("--xlabel",
                         help="label under the x axis of each panel")
+    parser.add_argument("--exclude", nargs="+", default=[], metavar="PATTERN",
+                        help="leave out methods whose file name matches, "
+                             "e.g. --exclude \"*astral*\"")
     parser.add_argument("--title", default="",
                         help="title above the figure")
     args = parser.parse_args()
@@ -96,6 +113,8 @@ def main() -> None:
             for row in csv.DictReader(handle):
                 if args.conditions and row["condition"] not in args.conditions:
                     continue
+                if excluded(row["method"], args.exclude):
+                    continue
                 for p in panels:
                     values[p][row["method"]][row["condition"]].append(
                         float(row[p]) * scale)
@@ -105,7 +124,7 @@ def main() -> None:
         raise SystemExit("no rows to plot")
     methods, spare = [], iter(SPARE_COLOURS)
     for pattern, label, colour in METHODS:
-        for name in [m for m in found if fnmatch.fnmatch(m, pattern)]:
+        for name in [m for m in found if method_label(m) == label]:
             if name not in [m[0] for m in methods]:
                 # several files of one method (e.g. other alphas) keep their names
                 first = not any(m[1] == label for m in methods)
@@ -193,7 +212,10 @@ def main() -> None:
               for c in conditions for v in m.get(c, []))
     axes[0].set_ylim(0, top * 1.05 if top else 1)
     fig.legend(*axes[0].get_legend_handles_labels(), ncols=len(methods),
-               loc="upper right", frameon=False, handlelength=1.2)
+               loc="upper right", frameon=False, handlelength=1.2,
+               # more than three methods only fit with a tighter legend
+               **({} if len(methods) <= 3 else
+                  {"columnspacing": 1.2, "fontsize": 10}))
     if args.title:
         fig.suptitle(args.title, x=0.01, ha="left", fontsize=12, color=INK)
     fig.tight_layout(rect=(0, 0, 1, 0.94))
