@@ -33,9 +33,9 @@ import matplotlib.pyplot as plt
 METHODS = [
     ("tree-qmc*.nwk", "TREE-QMC base tree", "#a3a29b"),
     ("astral*.nwk", "ASTRAL base tree", "#d9d8d2"),
-    ("tob-qmc*.nwk", "TOB-QMC", "#2a78d6"),
+    ("tob-qmc*.nwk", "TOB-QMC (TREE-QMC)", "#2a78d6"),
     ("tob-qmc.astral*.nwk", "TOB-QMC (ASTRAL)", "#a4c8f2"),
-    ("*ectoblob*", "ECToBlob", "#eb6834"),
+    ("*ectoblob*", "ECToBlob (TREE-QMC)", "#eb6834"),
     ("*astral*ectoblob*", "ECToBlob (ASTRAL)", "#f6bda1"),
 ]
 
