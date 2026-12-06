@@ -14,6 +14,8 @@ polytomy_stats.py:
 With ``--separate``, one figure per experiment is written as well, named
 after the output file: polytomies_truncated.jpg, polytomies_missing.jpg,
 polytomies_partial_missing.jpg and polytomies_partial_missing_80.jpg.
+``--letters`` prefixes the row titles with (a), (b), ... in the same order
+as plot_overview.py, and ``--hide-sup`` drops the figure's super title.
 
 Needs matplotlib.
 """
@@ -47,7 +49,8 @@ def mean_ci(values: list[float]) -> tuple[float, float]:
     return mean, 1.96 * (var / n) ** 0.5
 
 
-def draw(rows: list, values: dict, series: list, output: Path) -> None:
+def draw(rows: list, values: dict, series: list, output: Path,
+         letters: bool = False, hide_sup: bool = False) -> None:
     """Draw the given rows of ROWS (one experiment each) into one figure."""
     single = len(rows) == 1
     plt.rcParams.update({"font.family": "sans-serif", "font.size": 11,
@@ -57,7 +60,8 @@ def draw(rows: list, values: dict, series: list, output: Path) -> None:
     fig, axes = plt.subplots(len(rows), 2, figsize=(15, 4.1 * len(rows) + (0.5 if single else 0)),
                              sharey="col", squeeze=False)
     step = 0.8 / len(series)
-    for r, (title, xlabel, conditions) in enumerate(rows):
+    for r, row in enumerate(rows):
+        title, xlabel, conditions = row
         for c, stat in enumerate(("polytomies", "max_degree")):
             ax = axes[r][c]
             for k, (label, colour) in enumerate(series):
@@ -107,7 +111,10 @@ def draw(rows: list, values: dict, series: list, output: Path) -> None:
             ax.set_axisbelow(True)
             ax.spines[["top", "right", "left"]].set_visible(False)
         if not single:
-            axes[r][0].set_title(title, loc="left", fontsize=13, color=INK,
+            heading = title
+            if letters:
+                heading = f"({chr(ord('a') + ROWS.index(row))}) {title}"
+            axes[r][0].set_title(heading, loc="left", fontsize=13, color=INK,
                                  fontweight="bold", pad=10)
     axes[0][0].set_ylim(bottom=0)
     axes[0][1].set_ylim(bottom=0)
@@ -115,7 +122,7 @@ def draw(rows: list, values: dict, series: list, output: Path) -> None:
     handles, labels = axes[0][0].get_legend_handles_labels()
     fig.legend(handles, labels, ncols=len(series), loc="upper right",
                frameon=False, handlelength=1.2, fontsize=12)
-    if not single:
+    if not single and not hide_sup:
         fig.suptitle("Polytomies of the estimated and true trees of blobs, "
                      "CAMUS n50", x=0.01, ha="left", fontsize=15, color=INK)
     fig.tight_layout(rect=(0, 0, 1, 0.9 if single else 0.97), h_pad=2.0)
@@ -135,6 +142,10 @@ def main() -> None:
                              "e.g. --exclude \"*astral*\"")
     parser.add_argument("--separate", action="store_true",
                         help="also write one figure per experiment")
+    parser.add_argument("--letters", action="store_true",
+                        help="prefix the row titles with (a), (b), ...")
+    parser.add_argument("--hide-sup", action="store_true",
+                        help="hides the super title")
     args = parser.parse_args()
 
     # values[statistic][series label][condition] -> one value per replicate
@@ -153,11 +164,12 @@ def main() -> None:
     series = [TRUE] + [(lab, colour) for _, lab, colour in METHODS
                        if lab in values["polytomies"]]
 
-    draw(ROWS, values, series, args.output)
+    draw(ROWS, values, series, args.output, args.letters, args.hide_sup)
     if args.separate:
         for row, suffix in zip(ROWS, SUFFIXES):
             draw([row], values, series, args.output.with_name(
-                f"{args.output.stem}_{suffix}{args.output.suffix}"))
+                f"{args.output.stem}_{suffix}{args.output.suffix}"),
+                args.letters, args.hide_sup)
 
 
 if __name__ == "__main__":

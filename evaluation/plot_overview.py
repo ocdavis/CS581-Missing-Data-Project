@@ -61,6 +61,10 @@ def main() -> None:
                              "e.g. --exclude \"*astral*\"")
     parser.add_argument("--top", type=float, default=70,
                         help="top of the rate scale in percent (default: 70)")
+    parser.add_argument("--letters", action="store_true",
+                        help="prefix the row titles with (a), (b), ...")
+    parser.add_argument("--hide-sup", action="store_true",
+                    help="hides the super title")
     args = parser.parse_args()
 
     # values[column][method label][condition] -> rates in percent
@@ -123,15 +127,17 @@ def main() -> None:
             ax.yaxis.grid(True, color=GRID, linewidth=0.8)
             ax.set_axisbelow(True)
             ax.spines[["top", "right", "left"]].set_visible(False)
-        axes[r][0].set_title(title, loc="left", fontsize=13, color=INK,
+        heading = f"({chr(ord('a') + r)}) {title}" if args.letters else title
+        axes[r][0].set_title(heading, loc="left", fontsize=13, color=INK,
                              fontweight="bold", pad=10)
     axes[0][0].set_ylim(0, args.top)
 
     handles, labels = axes[0][0].get_legend_handles_labels()
     fig.legend(handles, labels, ncols=len(methods), loc="upper right",
                frameon=False, handlelength=1.2, fontsize=12)
-    fig.suptitle("FN and FP rates of the estimated trees of blobs, CAMUS n50",
-                 x=0.01, ha="left", fontsize=15, color=INK)
+    if not args.hide_sup:
+        fig.suptitle("FN and FP rates of the estimated trees of blobs, CAMUS n50",
+                    x=0.01, ha="left", fontsize=15, color=INK)
     fig.tight_layout(rect=(0, 0, 1, 0.97), h_pad=2.0)
     args.output.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(args.output, dpi=150, facecolor="white")
