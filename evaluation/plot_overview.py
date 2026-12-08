@@ -26,7 +26,8 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
-from plot_errors import GRID, INK, METHODS, MUTED, excluded, method_label
+from plot_errors import (GRID, INK, METHODS, MUTED, excluded, fit_legend,
+                         method_label)
 
 # (row title, x-axis label, [(condition folder, tick label), ...])
 ROWS = [
@@ -133,12 +134,11 @@ def main() -> None:
     axes[0][0].set_ylim(0, args.top)
 
     handles, labels = axes[0][0].get_legend_handles_labels()
-    fig.legend(handles, labels, ncols=len(methods), loc="upper right",
-               frameon=False, handlelength=1.2, fontsize=12)
+    top = fit_legend(fig, handles, labels, 0.97, fontsize=12)
     if not args.hide_sup:
         fig.suptitle("FN and FP rates of the estimated trees of blobs, CAMUS n50",
                     x=0.01, ha="left", fontsize=15, color=INK)
-    fig.tight_layout(rect=(0, 0, 1, 0.97), h_pad=2.0)
+    fig.tight_layout(rect=(0, 0, 1, top), h_pad=2.0)
     args.output.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(args.output, dpi=150, facecolor="white")
     print(f"wrote {args.output}")

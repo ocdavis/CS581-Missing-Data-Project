@@ -32,7 +32,8 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
-from plot_errors import GRID, INK, METHODS, MUTED, excluded, method_label
+from plot_errors import (GRID, INK, METHODS, MUTED, excluded, fit_legend,
+                         method_label)
 from plot_overview import ROWS
 
 TRUE = ("True tree of blobs", "#52514e")
@@ -120,12 +121,12 @@ def draw(rows: list, values: dict, series: list, output: Path,
     axes[0][1].set_ylim(bottom=0)
 
     handles, labels = axes[0][0].get_legend_handles_labels()
-    fig.legend(handles, labels, ncols=len(series), loc="upper right",
-               frameon=False, handlelength=1.2, fontsize=12)
+    top = fit_legend(fig, handles, labels, 0.9 if single else 0.97,
+                     fontsize=12)
     if not single and not hide_sup:
         fig.suptitle("Polytomies of the estimated and true trees of blobs, "
                      "CAMUS n50", x=0.01, ha="left", fontsize=15, color=INK)
-    fig.tight_layout(rect=(0, 0, 1, 0.9 if single else 0.97), h_pad=2.0)
+    fig.tight_layout(rect=(0, 0, 1, top), h_pad=2.0)
     output.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(output, dpi=150, facecolor="white")
     plt.close(fig)

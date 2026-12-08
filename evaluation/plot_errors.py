@@ -4,8 +4,9 @@
 One group of boxes per condition, one box per method (the ``method`` column,
 i.e. the file name of the estimated trees), in two panels: false negatives
 and false positives. Each box covers the replicates of one condition: the
-line is the median, the box the quartiles, the whiskers reach the furthest
-value within 1.5 box lengths, and dots are values beyond that.
+line is the median, the white diamond the mean, the box the quartiles, the
+whiskers reach the furthest value within 1.5 box lengths, and dots are
+values beyond that.
 
     python3 evaluation/plot_errors.py results/base_tree_errors.csv \\
         results/tob_qmc_errors.csv --output results/fn_fp.jpg
@@ -49,6 +50,28 @@ def method_label(name: str) -> str | None:
     hits = [(len(pat), lab) for pat, lab, _ in METHODS
             if fnmatch.fnmatch(name, pat)]
     return max(hits)[1] if hits else None
+
+
+def fit_legend(fig, handles, labels, top, **kwargs) -> float:
+    """Add the legend at the top right of the figure, on as many rows as it
+    needs to fit inside the figure. Returns the top of the area left for the
+    panels (the given ``top`` if the legend fits on one row)."""
+    rows = 1
+    while True:
+        ncols = -(-len(labels) // rows)
+        legend = fig.legend(handles, labels, ncols=ncols, loc="upper right",
+                            frameon=False, handlelength=1.2, **kwargs)
+        fig.canvas.draw()
+        box = legend.get_window_extent()
+        if box.x0 >= 0 or ncols == 1:
+            break
+        legend.remove()
+        rows += 1
+    if rows == 1:
+        return top
+    return min(top, 1 - box.height / fig.bbox.height - 0.01)
+
+
 SPARE_COLOURS = ["#1baf7a", "#eda100", "#e87ba4", "#008300", "#6250d6"]
 INK, MUTED, GRID = "#0b0b0b", "#52514e", "#e4e3df"
 
@@ -178,6 +201,9 @@ def main() -> None:
     else:
         titles = {"fn": "False negative rate (%)",
                   "fp": "False positive rate (%)"}
+    # same wording as plot_polytomies.py
+    titles = {k: v + "\n(line: median, diamond: mean)"
+              for k, v in titles.items()}
     step = 0.8 / len(methods)
     for ax, panel in zip(axes, panels):
         for k, (name, label, colour) in enumerate(methods):
@@ -192,6 +218,10 @@ def main() -> None:
                 manage_ticks=False,
                 boxprops={"facecolor": colour, "edgecolor": INK, "linewidth": 0.8},
                 medianprops={"color": INK, "linewidth": 1.4},
+                showmeans=True,
+                meanprops={"marker": "D", "markersize": 4,
+                           "markerfacecolor": "white",
+                           "markeredgecolor": INK, "markeredgewidth": 0.8},
                 whiskerprops={"color": INK, "linewidth": 0.8},
                 capprops={"color": INK, "linewidth": 0.8},
                 flierprops={"marker": "o", "markersize": 3,
@@ -211,14 +241,13 @@ def main() -> None:
     top = max(v for p in panels for m in values[p].values()
               for c in conditions for v in m.get(c, []))
     axes[0].set_ylim(0, top * 1.05 if top else 1)
-    fig.legend(*axes[0].get_legend_handles_labels(), ncols=len(methods),
-               loc="upper right", frameon=False, handlelength=1.2,
-               # more than three methods only fit with a tighter legend
-               **({} if len(methods) <= 3 else
-                  {"columnspacing": 1.2, "fontsize": 10}))
+    top = fit_legend(fig, *axes[0].get_legend_handles_labels(), 0.94,
+                     # more than three methods only fit with a tighter legend
+                     **({} if len(methods) <= 3 else
+                        {"columnspacing": 1.2, "fontsize": 10}))
     if args.title:
         fig.suptitle(args.title, x=0.01, ha="left", fontsize=12, color=INK)
-    fig.tight_layout(rect=(0, 0, 1, 0.94))
+    fig.tight_layout(rect=(0, 0, 1, top))
     args.output.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(args.output, dpi=200, facecolor="white")
     print(f"wrote {args.output}")
